@@ -8,7 +8,7 @@ src/                 the game logic, shared by every platform (6502 code, one as
 hal/c64/             Commodore 64: VIC-II character display with hardware sprites, SID sound, CIA keyboard
 hal/apple/           what the Apple machines share (the keyboard map)
 hal/apple/gs/        Apple IIgs: Super Hi-Res (software sprites), platform + display layer in bank 0, the logic in bank 2
-hal/apple/ii/        Apple II: HGR (the scrolling experiment; no game yet)
+hal/apple/ii/        Apple IIe / IIc: colour Hi-Res, the logic in the auxiliary bank
 ```
 
 ## What the logic keeps and stages
@@ -52,4 +52,5 @@ And the start-up: whatever the machine needs, then `init_mirror_table`, `rows_pa
 * **Apple IIgs** (`hal/apple/gs/`): `logic.s` assembles `src/` with `logic_hal.s` into bank 2 (6502 emulation mode); the stubs
   call the platform (`platform.s`, bank 0) through `tramp.s`'s reverse trampolines; `shr.s` is the Super Hi-Res display layer
   (picture in bank 1 shadowed to `$E1`, stack-slam scrolling, software sprites). See APPLE-II-HANDOFF.md.
-* **Apple II** (`hal/apple/ii/`): the HGR scrolling experiment, to grow into a platform like the IIgs's.
+* **Apple IIe / IIc** (`hal/apple/ii/`): colour Hi-Res; the logic runs in the auxiliary 64 KB and the display layer in the main bank, with a
+  page of bank-switching stubs both share. See `hal/apple/ii/README.md`.

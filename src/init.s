@@ -28,6 +28,10 @@ init_mirror_table:
 rev_nibble: .byte 0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15
 
 ; Sprite sources are in the program; copy them to SPRAREA (on the C64 under the I/O area, where VIC bank 3 can fetch them).
+.ifdef HAL_NO_SPRITE_COPY
+copy_sprites:
+    rts
+.else
 copy_sprites:
     lda #<sprite_blocks
     sta p1
@@ -50,6 +54,7 @@ copy_sprites:
     bne :-
     HAL_IO_VISIBLE
     rts
+.endif
 
 ; clear_buffers: BPAT (the characters' BBC bytes) and the platform's character set
 clear_buffers:

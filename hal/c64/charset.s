@@ -85,3 +85,44 @@ hal_clear_charset:
     dex
     bne :-
     rts
+
+; hal_ride_charset_begin: the lift ride has a character set of its own (RIDE_CHARSET, in the area that held the sprite blocks):
+; new characters go there, and its blank character is cleared
+hal_ride_charset_begin:
+    lda #>RIDE_CHARSET
+    sta charset_page
+    ldx #7
+    lda #0
+:   sta RIDE_CHARSET,x
+    dex
+    bpl :-
+    rts
+
+; hal_ride_charset_end: the next level's character set, staged while the ride was shown, becomes the live one
+hal_ride_charset_end:
+    sei
+    HAL_RAM_UNDER_IO
+    lda #<STAGE_CHARSET
+    sta p1
+    lda #>STAGE_CHARSET
+    sta p1 + 1
+    lda #<CHARSET
+    sta p2
+    lda #>CHARSET
+    sta p2 + 1
+    ldx #8
+    ldy #0
+@charset:
+    lda (p1),y
+    sta (p2),y
+    iny
+    bne @charset
+    inc p1 + 1
+    inc p2 + 1
+    dex
+    bne @charset
+    HAL_IO_VISIBLE
+    cli
+    lda #>CHARSET
+    sta charset_page
+    rts

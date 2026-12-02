@@ -60,6 +60,7 @@ copy_row:
 ; the whole window, cur_w and cur_cam, into the matrix whose high byte is A
 draw_full:
     sta p5 + 1
+    HAL_MATRIX_TOUCH
     lda #0
     sta p5
     sta p4

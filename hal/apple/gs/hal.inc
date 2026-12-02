@@ -15,6 +15,25 @@
 .macro HAL_IO_VISIBLE
 .endmacro
 
+; HAL_POLL_TIME: between long jobs, let the platform look at the clock: nothing here
+.macro HAL_POLL_TIME
+.endmacro
+
+.macro HAL_TITLE_TICK              ; the title loop's step counter, once a pass (a pass is one frame here)
+    lda ta
+    clc
+    adc add
+    sta ta
+.endmacro
+
+; HAL_TEXT_PIXELS: a font byte (the red pixels of a glyph, low nibble) in A, and the byte to store in A: nothing here
+; HAL_MATRIX_TOUCH: the logic changes a cell of the shown matrix (A, X and Y kept, or A free): nothing here
+.macro HAL_MATRIX_TOUCH
+.endmacro
+
+.macro HAL_TEXT_PIXELS
+.endmacro
+
 .macro HAL_SPRITES_ENABLE
 .endmacro
 

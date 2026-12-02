@@ -81,17 +81,10 @@ It starts as the BBC disc does:
 On the wrist terminal: S and B charge the suit and the blaster, M shows the map, SPACE leaves. The joystick controls are
 provisional.
 
-## Apple II scrolling experiment
+## Apple II
 
-This is a separate, early Apple IIe HGR experiment, **not an Apple IIgs port or a playable game**. It displays the
-top 192 lines of the original surface tiles in monochrome; Z/X or the left/right arrows move the viewport one cell.
-There is no player, enemy, sound, or smooth scrolling. Movement shifts the existing screen one cell and draws the
-newly exposed column; the initial view is a full redraw.
-
-Set `LINAPPLE` in `tools.cfg`, then run `./run-apple2-experiment.sh`. It builds the experiment and loads the `.apl`
-program directly into LinApple, not a bootable disk. `make test-apple2-experiment` checks the HGR bytes at multiple
-camera positions and scrolling in both directions with the headless 6502 simulator. The IIgs experiment will need a IIgs emulator and
-ROM separately; results from this 1 MHz Apple IIe HGR test do not measure IIgs Super Hi-Res performance.
+`hal/apple/ii/` is the Apple IIe/IIc (128 KB) platform, in progress: colour Hi-Res (black, white and orange/blue for the BBC's
+red and cyan), the camera moving two cells at a time. See `hal/apple/ii/README.md`.
 
 ## Running the BBC version
 

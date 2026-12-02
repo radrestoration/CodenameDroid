@@ -31,7 +31,7 @@ lb = labels(os.path.join(HERE, "..", "build", "c64", "game.lbl"))
 
 def init_mirror_table(m, lb):
     """What init_mirror_table (src/init.s) does before the game runs: MIRROR_TABLE[b] = the bits of each nibble of b reversed."""
-    assert "MIRROR_TABLE = $0600" in (Path(__file__).resolve().parent.parent / "src/memory.inc").read_text()
+    assert "MIRROR_TABLE = $0600" in (Path(__file__).resolve().parent.parent / "hal/c64/memory.inc").read_text()
     rev = lb["rev_nibble"]
     for b in range(256):
         m[0x0600 + b] = (m[rev + (b >> 4)] << 4 | m[rev + (b & 15)]) & 0xFF

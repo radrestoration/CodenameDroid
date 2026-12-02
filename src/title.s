@@ -50,6 +50,7 @@ title_screen:
     sta zr
 @c: ldy #7
 :   lda (p3),y
+    HAL_TEXT_PIXELS             ; (the title's red lettering)
     sta cb,y
     dey
     bpl :-
@@ -161,24 +162,28 @@ title_screen:
     jsr read_keys
     ; the BBC's title loop is two vertical retraces long: the blasters move each time, the player's frame and the firing every
     ; other (12 units of 6 a PAL frame, 5 an NTSC one)
+    HAL_TITLE_TICK
+@due:
     lda ta
-    clc
-    adc add
-    sta ta
     cmp #12
     bcc @nof
     sbc #12
     sta ta
     inc tf
+    HAL_POLL_TIME
     jsr update_blasters
+    HAL_POLL_TIME
     lda tf
     and #1
-    bne @nof
+    bne @nof2
     jsr plot_facing
+    HAL_POLL_TIME
     jsr rnd
     and #7
-    bne @nof
+    bne @nof2
     jsr fire_blaster
+@nof2:
+    jmp @due                    ; (a slow machine's pass can owe more than one step)
 @nof:
     jsr update_tune
     lda #K_F0
@@ -199,7 +204,9 @@ title_screen:
     sta sound_off
     jsr plot_music_state
 @n1:
+    HAL_POLL_TIME
     jsr make_sprites
+    HAL_POLL_TIME
     lda #1
     sta ready
     lda deepest

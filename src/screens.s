@@ -36,6 +36,7 @@ mapbase:    .res 1
 mapcount:   .res 1
 tcount:     .res 1
 gk:         .res 1
+glyph_tmp:  .res 1
 .segment "CODE"
 
 ; get_key: wait for a key press (after every key has been let go): its number
@@ -306,6 +307,7 @@ glyph_char:
     tax
     ldy #0
 :   lda font_glyphs,x
+    HAL_TEXT_PIXELS
     sta cb,y
     inx
     iny
@@ -431,7 +433,8 @@ plot_life_digit:
     asl
     asl
     and #$0f
-@s: ldy sh_ln
+@s: HAL_TEXT_PIXELS
+    ldy sh_ln
     sta cb + 2,y
     inx
     inc sh_ln

@@ -20,7 +20,7 @@ def main():
         if len(p) == 3 and p[0] == "al":
             lbl[p[2].lstrip(".")] = int(p[1], 16)
     equ = {}
-    for name in ("src/memory.inc", "src/constants.inc"):
+    for name in ("hal/apple/gs/memory.inc", "src/constants.inc"):
         for line in (ROOT / name).read_text().splitlines():
             m = re.match(r"^([A-Z][A-Z0-9_]*)\s*=\s*(\$[0-9a-fA-F]+|\d+)\b", line)
             if m:

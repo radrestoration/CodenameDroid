@@ -694,6 +694,7 @@ put_cell:
     sta zt
     stx zc
     sty zl
+    HAL_MATRIX_TOUCH
     lda #0
     sta p2
     tya

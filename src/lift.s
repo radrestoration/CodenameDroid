@@ -5,6 +5,10 @@
 ; the same place on the screen. The ride and game share bank 3's matrices; the ride charset is kept at $d000 while the next
 ; level's charset is staged at $d800 and ROWS is rebuilt at $a000-$bfff.
 
+.ifndef RIDE_STEP
+RIDE_STEP = 2                   ; the rows the ride moves a frame (an even number)
+.endif
+
 .segment "BSS"
 rw0:        .res 1              ; the first column of the slab: 216 at the right end, 0 at the left
 rtc0:       .res 1              ; its first tile column
@@ -27,10 +31,9 @@ lms_slot:   .res 1
 lift_sprite_index: .res 1
 .segment "CODE"
 
-SLABO       = $fa80             ; the old level's slab (renumbered characters)
-SLABN       = $b800             ; the new level's
-TMPB        = $b000             ; (both in ROWS, which is made again afterwards)
-MAPC        = $0500             ; old character -> character of the ride's set
+; (SLABO, SLABN, TMPB and MAPC are scratch areas of the platform's memory.inc: SLABO the old level's slab (renumbered characters),
+; SLABN the new level's and TMPB the old level's characters' bytes - the last two in ROWS, which is made again afterwards -
+; and MAPC the old character -> character of the ride's set)
 cabin_nib:  .byte 2, 0, 1, 3
 
 lift_ride_scroll:
@@ -130,13 +133,7 @@ lift_ride_scroll:
     sei
     HAL_RAM_UNDER_IO
     jsr intern_reset
-    lda #>RIDE_CHARSET
-    sta charset_page
-    ldx #7
-    lda #0
-:   sta RIDE_CHARSET,x          ; the blank character (the area held the sprite blocks)
-    dex
-    bpl :-
+    jsr hal_ride_charset_begin  ; (the ride's character set; its blank character cleared)
     jsr install_mine_chars
     ldx #0
     lda #0
@@ -334,9 +331,13 @@ lift_ride_scroll:
 :   lda #1
     sta ready
     HAL_WAIT_SHOWN
-    inc rstep                   ; (two rows a frame: a frame is not long enough to make the matrix twice)
-    inc rstep
-    lda rstep
+    lda rstep                   ; (two rows a frame: a frame is not long enough to make the matrix twice)
+    clc
+    adc #RIDE_STEP
+    cmp #34
+    bcc :+
+    lda #34
+:   sta rstep
     cmp #34
     beq :+
     jmp @frame
@@ -473,37 +474,13 @@ lift_make_sprites:
     cli
     rts
 
-ride_sprite_lo: .byte $80, $c0, $00
-ride_sprite_hi: .byte $de, $de, $df
-ride_sprite_ptr: .byte $7a, $7b, $7c
+ride_sprite_lo: .byte <RIDE_SPR, <(RIDE_SPR + 64), <(RIDE_SPR + 128)
+ride_sprite_hi: .byte >RIDE_SPR, >(RIDE_SPR + 64), >(RIDE_SPR + 128)
+ride_sprite_ptr: .byte RIDE_PTR, RIDE_PTR + 1, RIDE_PTR + 2
 
 lift_finish_view:
     ; Restore the new level's charset from staging while the ride charset is still displayed.
-    sei
-    HAL_RAM_UNDER_IO
-    lda #<STAGE_CHARSET
-    sta p1
-    lda #>STAGE_CHARSET
-    sta p1 + 1
-    lda #<CHARSET
-    sta p2
-    lda #>CHARSET
-    sta p2 + 1
-    ldx #8
-    ldy #0
-@charset:
-    lda (p1),y
-    sta (p2),y
-    iny
-    bne @charset
-    inc p1 + 1
-    inc p2 + 1
-    dex
-    bne @charset
-    HAL_IO_VISIBLE
-    cli
-    lda #>CHARSET               ; the enemies' characters go to the live set from here
-    sta charset_page
+    jsr hal_ride_charset_end    ; (and the enemies' characters go to the live set from here)
 
     lda level
     jsr start_for_level

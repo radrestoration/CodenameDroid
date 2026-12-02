@@ -24,6 +24,8 @@ screen_off:
 screen_on:
 hal_charset_reset:
 hal_clear_charset:
+hal_ride_charset_begin:
+hal_ride_charset_end:
 snd_init:
 snd_flushall:
 snd_osword:

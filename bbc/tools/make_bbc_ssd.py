@@ -97,7 +97,20 @@ def build_ssd(files, title="UNDEAD", boot_option=0):
     if next_sector > 800:
         raise ValueError(f"disk overflow: needs {next_sector} sectors, have 800")
 
+    _dfs_order(disk, len(files))
     return bytes(disk)
+
+
+def _dfs_order(disk, n):
+    """Acorn DFS keeps the catalogue in DESCENDING start-sector order and finds free space for a new file by that
+    order; written ascending (as the loop above lays the files out), a file saved at run time lands on sector 2,
+    over !BOOT and what follows (found on a real Master, Glider port, 2026-11-29).  Re-sort the entries in place:
+    names in sector 0, addresses in sector 1, 8 bytes each from offset 8."""
+    ents = [(bytes(disk[8 + i * 8:16 + i * 8]), bytes(disk[0x108 + i * 8:0x110 + i * 8])) for i in range(n)]
+    ents.sort(key=lambda e: e[1][7] | (e[1][6] & 3) << 8, reverse=True)
+    for i, (name, info) in enumerate(ents):
+        disk[8 + i * 8:16 + i * 8] = name
+        disk[0x108 + i * 8:0x110 + i * 8] = info
 
 
 if __name__ == "__main__":
@@ -109,4 +122,6 @@ if __name__ == "__main__":
     assert len(img) == 800*256
     assert img[0:8] == b"TESTDISK"
     assert img[8:15] == b"TEST   "
+    two = build_ssd([("A", 0, 0, b"x" * 300), ("B", 0, 0, b"y")])
+    assert two[8:9] == b"B" and two[0x10F] == 4 and two[16:17] == b"A" and two[0x117] == 2, "catalogue order"
     print("OK:", len(img), "bytes, catalogue looks right")

@@ -28,23 +28,22 @@ DISC   ?= $(HOME)/retro/games/Disc032-CodenameDroidStrykersRun2.ssd
 DISC   := $(call tilde,$(DISC))
 export DISC
 
-.PHONY: FORCE all test help clean zip release publish apple2-experiment test-apple2-experiment apple2gs-boot apple2gs-demo apple2gs-bars apple2gs-tiles test-apple2gs-tiles test-apple2gs spike-iigs
+.PHONY: FORCE all test help clean zip release publish apple2 test-apple2 apple2gs-boot apple2gs-demo apple2gs-bars apple2gs-tiles test-apple2gs-tiles test-apple2gs spike-iigs
 all: $(B)/game.prg $(if $(wildcard $(DISC)),$(B)/droid.d64)
 
 help:
 	@echo "make              build/c64/game.prg (and droid.d64 with the loading screens, if the original disc is found)"
 	@echo "make CHEAT=1      the test build in build/c64-cheat; PROFILE=1: with timing bars"
 	@echo "make test         the headless checks (6502 simulator, no emulator)"
-	@echo "make apple2-experiment  build the Apple II HGR scrolling experiment for LinApple"
-	@echo "make test-apple2-experiment  check the Apple II redraw with the headless 6502 simulator"
 	@echo "make zip          build/c64/codename-droid-c64.zip: the disk image, the PRG, a VICE run script and README.md"
 	@echo "make release      build a versioned zip and SHA256SUMS from a clean committed tree"
 	@echo "make publish TAG=v1.0.0 [DRY=1]  create and publish a GitHub release"
+	@echo "make apple2  build the Apple IIe version's images (build/apple2); test-apple2: the headless checks"
 	@echo "make apple2gs-boot  build the IIgs game disk (build/apple2gs/game/droid-gs.po); apple2gs-demo: the tile scroller disk; apple2gs-bars: the grey-bar test"
 	@echo "make test-apple2gs-tiles  convert the tiles to Super Hi-Res and check them against the BBC data"
 	@echo "make test-apple2gs  the IIgs checks: 65816 interpreter, boot block, tiles (headless, no emulator)"
 	@echo "make spike-iigs  the IIgs spike: the C64 logic on a 6502 and a 65816 compared"
-	@echo "make clean        remove build/c64* and build/apple2 (build/bbc: make -C bbc clean)"
+	@echo "make clean        remove build/c64* (build/bbc: make -C bbc clean)"
 
 # the BBC game rebuilt first (its disc.lbl and CDroid4 are what the data tools read)
 $(BBC)/CDroid4 $(BBC)/disc.lbl:
@@ -73,20 +72,43 @@ $(B)/intro.prg: hal/c64/intro/intro_main.s hal/c64/intro/intro.cfg hal/c64/intro
 $(B)/droid.d64: $(B)/intro.prg $(B)/game.prg
 	$(C1541) -format "droid,01" d64 $@ -write $(B)/intro.prg droid -write $(B)/game.prg game >/dev/null
 
-apple2-experiment: build/apple2/scroll.apl
+# ---- The Apple IIe / IIc version (hal/apple/ii/): the logic for the auxiliary 64 KB, the stub page both banks share, and the platform
+# with its display layer for the main bank's language card
+A2 := build/apple2
+A2SRC := $(wildcard src/*.s src/*.inc)
 
-test-apple2-experiment: apple2-experiment
-	$(PYTHON) -I tools/test_apple2_experiment.py
+$(A2)/logic.bin $(A2)/sprites.bin $(A2)/logic.lbl &: hal/apple/ii/logic.s hal/apple/ii/logic_hal.s hal/apple/ii/hal.inc hal/apple/ii/memory.inc hal/apple/ii/common.inc hal/apple/ii/logic.cfg $(A2SRC) $(B)/game_data.inc
+	mkdir -p $(A2)
+	$(CA65) -g -I $(B) -I src -I hal/apple/ii hal/apple/ii/logic.s -o $(A2)/logic.o -l $(A2)/logic.lst
+	$(LD65) -C hal/apple/ii/logic.cfg $(A2)/logic.o -o $(A2)/logic.bin -Ln $(A2)/logic.lbl -m $(A2)/logic.map
 
-build/apple2/glyphs.bin build/apple2/world.bin &: tools/make_apple2_experiment.py tools/bbcmem.py $(B)/game.prg $(BBC)/CDroid4
-	$(PYTHON) -I tools/make_apple2_experiment.py $(B)
+$(A2)/logic_syms.inc: tools/make_apple2_syms.py $(A2)/logic.lbl hal/apple/ii/memory.inc src/constants.inc
+	$(PYTHON) -I tools/make_apple2_syms.py
 
-build/apple2/scroll.bin: hal/apple/ii/scroll.s hal/apple/ii/scroll.cfg build/apple2/glyphs.bin build/apple2/world.bin
-	$(CA65) -I build/apple2 hal/apple/ii/scroll.s -o build/apple2/scroll.o
-	$(LD65) -C hal/apple/ii/scroll.cfg build/apple2/scroll.o -o $@ -Ln build/apple2/scroll.lbl
+$(A2)/conv.bin: tools/apple2_hgr.py tools/bbcmem.py
+	$(PYTHON) -I tools/apple2_hgr.py
 
-build/apple2/scroll.apl: build/apple2/scroll.bin tools/pack_apple2_experiment.py
-	$(PYTHON) -I tools/pack_apple2_experiment.py $< $@
+$(A2)/stubs.bin: hal/apple/ii/stubs.s hal/apple/ii/stubs.cfg hal/apple/ii/common.inc $(A2)/logic_syms.inc
+	$(CA65) -I hal/apple/ii -I $(A2) hal/apple/ii/stubs.s -o $(A2)/stubs.o -l $(A2)/stubs.lst
+	$(LD65) -C hal/apple/ii/stubs.cfg $(A2)/stubs.o -o $@
+
+$(A2)/platform.bin $(A2)/mdata.bin &: hal/apple/ii/platform.s hal/apple/ii/display.s hal/apple/ii/platform.cfg hal/apple/ii/common.inc hal/apple/keymap.inc $(A2)/logic_syms.inc $(A2)/conv.bin
+	$(CA65) -g -I hal/apple/ii -I hal/apple -I $(A2) hal/apple/ii/platform.s -o $(A2)/platform.o -l $(A2)/platform.lst
+	$(CA65) -g --bin-include-dir $(A2) -I hal/apple/ii -I $(A2) hal/apple/ii/display.s -o $(A2)/display.o -l $(A2)/display.lst
+	$(LD65) -C hal/apple/ii/platform.cfg $(A2)/platform.o $(A2)/display.o -o $@ -Ln $(A2)/platform.lbl -m $(A2)/platform.map
+
+$(A2)/loader.bin: hal/apple/ii/loader.s hal/apple/ii/loader.cfg hal/apple/ii/common.inc
+	$(CA65) -g -I hal/apple/ii hal/apple/ii/loader.s -o $(A2)/loader.o -l $(A2)/loader.lst
+	$(LD65) -C hal/apple/ii/loader.cfg $(A2)/loader.o -o $@ -Ln $(A2)/loader.lbl
+
+$(A2)/droid.apl: $(A2)/loader.bin $(A2)/logic.bin $(A2)/stubs.bin $(A2)/platform.bin $(A2)/mdata.bin tools/pack_apple2.py
+	$(PYTHON) -I tools/pack_apple2.py
+
+apple2: $(A2)/logic.bin $(A2)/stubs.bin $(A2)/platform.bin $(A2)/droid.apl
+
+test-apple2: apple2
+	$(PYTHON) -I tools/test_apple2_boot.py
+	$(PYTHON) -I tools/test_apple2_apl.py
 
 # The Apple IIgs disks (build/apple2gs/): game/droid-gs.po (the C64 logic on the IIgs, milestone 1), demo/demo.po (the earlier
 # tile scroller), bars.po (the first boot test). `apple2gs-boot` is the game disk.
@@ -117,13 +139,13 @@ test-apple2gs-tiles: $(BBC)/CDroid4 $(B)/game.prg
 	$(PYTHON) -I tools/test_apple2gs_tiles.py
 
 # the game logic for the IIgs: src/ with hal/apple/gs/logic_hal.s, loaded at $0801 of bank 2 (logic.bin); logic.lbl has its labels
-build/apple2gs/logic.bin build/apple2gs/logic.lbl &: hal/apple/gs/logic.s hal/apple/gs/logic_hal.s hal/apple/gs/hal.inc hal/apple/gs/game.inc hal/apple/gs/logic.cfg $(wildcard src/*.s src/*.inc) $(B)/game_data.inc
+build/apple2gs/logic.bin build/apple2gs/logic.lbl &: hal/apple/gs/logic.s hal/apple/gs/logic_hal.s hal/apple/gs/hal.inc hal/apple/gs/memory.inc hal/apple/gs/game.inc hal/apple/gs/logic.cfg $(wildcard src/*.s src/*.inc) $(B)/game_data.inc
 	mkdir -p build/apple2gs
 	$(CA65) -g -I $(B) -I src -I hal/apple/gs hal/apple/gs/logic.s -o build/apple2gs/logic.o -l build/apple2gs/logic.lst
 	$(LD65) -C hal/apple/gs/logic.cfg build/apple2gs/logic.o -o build/apple2gs/logic.bin -Ln build/apple2gs/logic.lbl -m build/apple2gs/logic.map
 
 # where the logic keeps what the IIgs layers read (addresses from logic.lbl, equates from src/memory.inc and src/constants.inc)
-build/apple2gs/logic_syms.inc: tools/make_iigs_logic_syms.py build/apple2gs/logic.lbl src/memory.inc src/constants.inc
+build/apple2gs/logic_syms.inc: tools/make_iigs_logic_syms.py build/apple2gs/logic.lbl hal/apple/gs/memory.inc src/constants.inc
 	$(PYTHON) -I tools/make_iigs_logic_syms.py
 
 build/apple2gs/bars.bin: hal/apple/gs/bars.s hal/apple/gs/bars.cfg

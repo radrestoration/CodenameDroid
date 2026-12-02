@@ -1,5 +1,5 @@
-; The memory map of the game logic: where it keeps its tables. It is the C64's (VIC-II bank 3), and the other platforms keep it, so
-; that the logic and its data run unchanged in a 64 KB space of their own. (Platforms add what is theirs to their hal.inc.)
+; The memory map of the game logic on this platform: where it keeps its tables. The C64's (VIC-II bank 3); the IIgs keeps it so that
+; the logic and its data run unchanged in a bank of their own. A platform with other constraints (hal/apple/ii/) has its own.
 ; ---- memory
 BPAT        = $ee00             ; the BBC bytes of each character: line n of character c at BPAT + n * 256 + c
 HEAD        = $f600             ; character sharing: hash chains
@@ -24,4 +24,10 @@ LTILES      = $e000             ; the 14 levels' tile maps as they stand (a page
 MIRROR_TABLE = $0600            ; a byte with its four two-bit pixels in the other order (made at start)
 mirror_table = MIRROR_TABLE
 SND         = $fa00             ; the sound driver's variables
-
+VICBASE     = $c000             ; the sprite pointers count 64-byte blocks from here
+RIDE_PTR    = $7a               ; the lift ride's three player sprite blocks (pointer values, with p_spr_base 0)
+RIDE_SPR    = VICBASE + RIDE_PTR * 64       ; = $de80
+SLABO       = $fa80             ; the lift ride's scratch (src/lift.s): the old level's slab (renumbered characters) ...
+SLABN       = $b800             ; ... the new level's ...
+TMPB        = $b000             ; ... the old level's characters' bytes (both in ROWS, which is made again afterwards) ...
+MAPC        = $0500             ; ... old character -> character of the ride's set (a page)
