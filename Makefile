@@ -1,6 +1,8 @@
 # Codename Droid for the C64; see README.md. The BBC game whose rules and data it follows is in bbc/ (built into build/bbc by `make -C bbc`).
 -include tools.cfg
 tilde = $(patsubst ~%,$(HOME)%,$(1))
+RAD_TOOLS ?= $(firstword $(wildcard ../tools/rad-tools ../../tools/rad-tools ../../../tools/rad-tools ../rad-tools))
+override RAD_TOOLS := $(call tilde,$(RAD_TOOLS))
 ifneq ($(strip $(CC65_HOME)),)
 CC65_HOME := $(call tilde,$(CC65_HOME))
 export CC65_HOME
@@ -10,7 +12,6 @@ endif
 CA65       ?= ca65
 LD65       ?= ld65
 PYTHON     ?= python3
-C1541      ?= c1541
 override CA65 := $(call tilde,$(CA65))
 override LD65 := $(call tilde,$(LD65))
 
@@ -28,7 +29,7 @@ DISC   ?= $(HOME)/retro/games/Disc032-CodenameDroidStrykersRun2.ssd
 DISC   := $(call tilde,$(DISC))
 export DISC
 
-.PHONY: FORCE all test help clean zip release publish apple2 test-apple2 apple2gs-boot apple2gs-demo apple2gs-bars apple2gs-tiles test-apple2gs-tiles test-apple2gs spike-iigs
+.PHONY: FORCE all test help clean zip release publish check-release apple2 test-apple2 apple2gs-boot apple2gs-demo apple2gs-bars apple2gs-tiles test-apple2gs-tiles test-apple2gs spike-iigs
 all: $(B)/game.prg $(if $(wildcard $(DISC)),$(B)/droid.d64)
 
 help:
@@ -38,6 +39,7 @@ help:
 	@echo "make zip          build/c64/codename-droid-c64.zip: the disk image, the PRG, a VICE run script and README.md"
 	@echo "make release      build a versioned zip and SHA256SUMS from a clean committed tree"
 	@echo "make publish TAG=v1.0.0 [DRY=1]  create and publish a GitHub release"
+	@echo "make check-release  the mechanical part of the release checklist (rad-tools docs/RELEASE-CHECKLIST.md)"
 	@echo "make apple2  build the Apple IIe version's images (build/apple2); test-apple2: the headless checks"
 	@echo "make apple2gs-boot  build the IIgs game disk (build/apple2gs/game/droid-gs.po); apple2gs-demo: the tile scroller disk; apple2gs-bars: the grey-bar test"
 	@echo "make test-apple2gs-tiles  convert the tiles to Super Hi-Res and check them against the BBC data"
@@ -59,7 +61,7 @@ $(B)/game.prg: $(B)/game.o hal/c64/c64.cfg
 	$(LD65) -C hal/c64/c64.cfg $< -o $@ -Ln $(B)/game.lbl -m $(B)/game.map
 
 # the loading screens, a program of their own that loads the game (hal/c64/intro/)
-$(GEN)/intro_data.s: tools/make_intro.py tools/mode7.py tools/make_title_map.py tools/detok.py $(wildcard $(DISC))
+$(GEN)/intro_data.s: tools/make_intro.py tools/radtools.py tools/mode7.py tools/make_title_map.py tools/detok.py $(wildcard $(DISC))
 	@test -f "$(DISC)" || { echo "Original BBC disc image not found: $(DISC)" >&2; exit 1; }
 	@mkdir -p $(GEN)
 	$(PYTHON) -I tools/make_intro.py $@
@@ -70,7 +72,7 @@ $(B)/intro.prg: hal/c64/intro/intro_main.s hal/c64/intro/intro.cfg hal/c64/intro
 	$(LD65) -C hal/c64/intro/intro.cfg $(B)/intro.o -o $@ -m $(B)/intro.map -Ln $(B)/intro.lbl
 
 $(B)/droid.d64: $(B)/intro.prg $(B)/game.prg
-	$(C1541) -format "droid,01" d64 $@ -write $(B)/intro.prg droid -write $(B)/game.prg game >/dev/null
+	$(RAD_D64) $@ "droid,01" $(B)/intro.prg droid $(B)/game.prg game
 
 # ---- The Apple IIe / IIc version (hal/apple/ii/): the logic for the auxiliary 64 KB, the stub page both banks share, and the platform
 # with its display layer for the main bank's language card
@@ -215,18 +217,18 @@ ZIP := $(B)/codename-droid-c64.zip
 zip: $(B)/game.prg $(B)/droid.d64 tools/make_zip.py tools/dist_run.sh README.md
 	$(PYTHON) -I tools/make_zip.py $(B) $(ZIP)
 
-# --- Releases: the shared rules in rad-tools/release.mk (make release, make publish TAG=vX.Y.Z; see its header) ---
+# --- Releases: the shared rules in rad-tools (mk/port.mk: make release, make publish TAG=vX.Y.Z, make check-release; see release.mk's header) ---
 # release builds are isolated from normal, cheat and profile builds
 RELEASE_NAME      := Codename Droid
 RELEASE_BUILD     := build/release-build
 RELEASE_ZIPS       = $(RELEASE_BUILD)/codename-droid-c64.zip
 RELEASE_BUILD_CMD  = $(MAKE) -B B=$(RELEASE_BUILD) GEN=$(RELEASE_BUILD)/gen CHEAT= PROFILE= zip
-RAD_TOOLS ?= ../../tools/rad-tools
--include $(RAD_TOOLS)/release.mk
-ifeq ($(wildcard $(RAD_TOOLS)/release.mk),)
-release publish:
-	@echo "$@: needs the rad-tools folder next to the ports' folder (or RAD_TOOLS=/path/to/rad-tools)" >&2; exit 1
+-include $(RAD_TOOLS)/mk/port.mk
+ifndef RAD_PORT_MK
+release publish check-release:
+	@echo "$@: needs rad-tools (RAD_TOOLS=/path/to/rad-tools in tools.cfg, or a tools/rad-tools folder beside the ports)" >&2; exit 1
 endif
+RAD_D64 ?= $(error make droid.d64 needs rad-tools with c64/d64.py (RAD_TOOLS=/path/to/rad-tools in tools.cfg))
 
 clean:
 	rm -rf build/c64 build/c64-cheat build/c64-profile build/apple2 build/apple2gs

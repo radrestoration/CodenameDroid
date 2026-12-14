@@ -1,4 +1,4 @@
-# Stand-in for rad-tools/sim/sim6502.py (shared by the ports; the real module is there - edit it there).
+# Stand-in for rad-tools/common/sim6502.py (shared by the ports; the real module is there - edit it there).
 # Where rad-tools is: RAD_TOOLS in the environment, else RAD_TOOLS= in a tools.cfg above this file, else a tools/rad-tools or
 # rad-tools folder beside any folder above it.
 import os, sys
@@ -19,7 +19,7 @@ def _find(rel):
     for x in c:
         if os.path.isfile(os.path.join(x, rel)): return os.path.abspath(os.path.join(x, rel))
     sys.exit("rad-tools not found (needs " + rel + "): set RAD_TOOLS=/path/to/rad-tools in tools.cfg or the environment")
-_f = _find("sim/sim6502.py")
+_f = _find("common/sim6502.py")
 if __name__ == "__main__":
     import runpy; runpy.run_path(_f, run_name="__main__"); sys.exit()
 import importlib.util

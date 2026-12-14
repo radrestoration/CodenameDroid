@@ -664,7 +664,7 @@ intro_picture:
 
 .endif
 
-; intro_unpack: zp_p1 = the packed data (see tools/make_intro.py compress), zp_u = where to, zp_ci = where that ends
+; intro_unpack: zp_p1 = the packed data (see rad-tools pack/lzopt.py), zp_u = where to, zp_ci = where that ends
 intro_unpack:
 @tok:
     ldy #0
