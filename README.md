@@ -93,8 +93,10 @@ The BBC game is rebuilt bit for bit from the disassembly (`bbc/`). From `bbc/`: 
 
 ## Building
 
-You need cc65 (`ca65`, `ld65`), Python 3 with numpy and Pillow, and `c1541` (part of VICE). Copy `tools.cfg.tmpl` to
-`tools.cfg` if cc65 is not on your path. The loading screens are made from the original disc image
+You need cc65 (`ca65`, `ld65`), Python 3 with numpy and Pillow, and the shared
+[rad-tools](https://github.com/radrestoration/rad-tools) folder (the 6502 simulator, the disk image writer and the
+loading screens' compressor). Copy `tools.cfg.tmpl` to `tools.cfg` if cc65 is not on your path or rad-tools is not in
+a `tools/rad-tools` folder beside the ports. The loading screens are made from the original disc image
 (`Disc032-CodenameDroidStrykersRun2.ssd`, set `DISC` if it is not in `~/retro/games`); without it the build has no loading
 screens. The build itself needs nothing from a BBC ROM.
 
