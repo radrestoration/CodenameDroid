@@ -1,0 +1,9 @@
+---
+---
+
+@import "{{ site.theme }}";
+
+/* The sidebar already shows the project title */
+section > h1:first-child {
+  display: none;
+}
